@@ -1,9 +1,10 @@
+import { Buffer } from "node:buffer";
 import https from "node:https";
 import http from "node:http";
 import process from "node:process";
 
 const BACKEND_URL =
-  process.env.BACKEND_URL || "http://service.gsmsv.site:25147";
+  process.env.BACKEND_URL || "https://moss.https.gsmsv.site";
 const UPSTREAM_TIMEOUT_MS = 9500;
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
@@ -44,6 +45,69 @@ function filterHopByHopHeaders(headers) {
   }
 
   return filteredHeaders;
+}
+
+function getResponseHeaders(headers, incomingPath) {
+  const responseHeaders = filterHopByHopHeaders(headers);
+  const normalizedPath = incomingPath.replace(/\/+$/, "");
+
+  if (normalizedPath !== "/auth/login") {
+    return responseHeaders;
+  }
+
+  const setCookies = Array.isArray(headers["set-cookie"])
+    ? headers["set-cookie"]
+    : [headers["set-cookie"]].filter(Boolean);
+
+  const cookies = new Map();
+
+  for (const setCookie of setCookies) {
+    const cookiePair = setCookie.split(";", 1)[0];
+    const separatorIndex = cookiePair.indexOf("=");
+    if (separatorIndex < 1) continue;
+
+    const name = cookiePair.slice(0, separatorIndex).trim().toLowerCase();
+    const value = cookiePair.slice(separatorIndex + 1).trim();
+    if (value) cookies.set(name.replace(/[^a-z0-9]/g, ""), value);
+  }
+
+  const findCookieToken = (names, matchesName) => {
+    for (const name of names) {
+      const token = cookies.get(name);
+      if (token) return token;
+    }
+
+    for (const [name, token] of cookies) {
+      if (matchesName(name)) return token;
+    }
+
+    return null;
+  };
+  const accessToken = findCookieToken([
+    "accesstoken",
+    "access",
+    "authtoken",
+    "bearertoken",
+    "jwt",
+    "authorization",
+    "token",
+  ], (name) =>
+    (name.includes("access") && name.includes("token")) ||
+    (name.includes("auth") && name.includes("token")));
+  const refreshToken = findCookieToken([
+    "refreshtoken",
+    "refresh",
+    "refreshjwt",
+  ], (name) => name.includes("refresh") && name.includes("token"));
+
+  if (accessToken) {
+    responseHeaders["x-auth-access-token"] = accessToken;
+  }
+  if (refreshToken) {
+    responseHeaders["x-auth-refresh-token"] = refreshToken;
+  }
+
+  return responseHeaders;
 }
 
 export const config = {
@@ -93,6 +157,11 @@ export default async function handler(req, res) {
 
     const backendBasePath = backendUrl.pathname.replace(/\/+$/, "");
     requestHeaders.host = backendUrl.host;
+    // 서버 간 요청이므로 Origin/Referer를 보내지 않아 백엔드 CORS 검사를 피함
+    delete requestHeaders.origin;
+    delete requestHeaders.referer;
+    requestHeaders["bypass-tunnel-reminder"] = "true";
+    requestHeaders["accept-encoding"] = "identity";
 
     await new Promise((resolve, reject) => {
       const upstreamRequest = upstreamProtocol.request(
@@ -104,17 +173,89 @@ export default async function handler(req, res) {
           headers: requestHeaders,
         },
         (upstreamResponse) => {
+          const responseChunks = [];
           upstreamResponse.on("error", reject);
           upstreamResponse.on("aborted", () => {
             reject(new Error("Backend response was aborted."));
           });
-          upstreamResponse.on("end", resolve);
+          upstreamResponse.on("data", (chunk) => responseChunks.push(chunk));
+          upstreamResponse.on("end", () => {
+            const statusCode = upstreamResponse.statusCode || 502;
+            const responseBody = Buffer.concat(responseChunks);
+            const responseText = responseBody.toString("utf8");
+            let isJson = false;
 
-          res.writeHead(
-            upstreamResponse.statusCode || 502,
-            filterHopByHopHeaders(upstreamResponse.headers),
-          );
-          upstreamResponse.pipe(res);
+            if (responseText) {
+              try {
+                JSON.parse(responseText);
+                isJson = true;
+              } catch {
+                isJson = false;
+              }
+            }
+
+            const hasNoBody =
+              req.method === "HEAD" ||
+              statusCode === 204 ||
+              statusCode === 304;
+
+            if (hasNoBody) {
+              res.writeHead(
+                statusCode,
+                getResponseHeaders(
+                  upstreamResponse.headers,
+                  incomingPath,
+                ),
+              );
+              res.end();
+              resolve();
+              return;
+            }
+
+            if (incomingPath.replace(/\/+$/, "") === "/auth/login") {
+              res.writeHead(
+                statusCode,
+                getResponseHeaders(upstreamResponse.headers, incomingPath),
+              );
+              res.end(responseBody);
+              resolve();
+              return;
+            }
+
+            if (statusCode >= 400 || !isJson) {
+              const errorBody = Buffer.from(
+                JSON.stringify({
+                  message: `HTTP ${statusCode}: ${responseText.slice(0, 200)}`,
+                }),
+              );
+              const responseHeaders = getResponseHeaders(
+                upstreamResponse.headers,
+                incomingPath,
+              );
+              delete responseHeaders["content-encoding"];
+              delete responseHeaders["content-length"];
+              delete responseHeaders["content-range"];
+              delete responseHeaders["accept-ranges"];
+              responseHeaders["content-type"] =
+                "application/json; charset=utf-8";
+              responseHeaders["content-length"] = errorBody.length;
+
+              res.writeHead(statusCode, responseHeaders);
+              res.end(errorBody);
+              resolve();
+              return;
+            }
+
+            res.writeHead(
+              statusCode,
+              getResponseHeaders(
+                upstreamResponse.headers,
+                incomingPath,
+              ),
+            );
+            res.end(responseBody);
+            resolve();
+          });
         },
       );
 
