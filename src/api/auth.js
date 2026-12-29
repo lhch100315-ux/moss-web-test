@@ -1,6 +1,7 @@
 // 새 화면(업주 가입, 회원정보 수정)이 쓰는 인증 API 모음입니다.
 // 서버 호출은 main 의 apiRequest / session 을 그대로 사용합니다.
 import { apiRequest } from "./client";
+import { syncBusinessPlace } from "./business";
 import {
   endSession,
   getAccessToken,
@@ -23,8 +24,18 @@ export async function login({ email, password, rememberMe }) {
     method: "POST",
     body: { email: trimmed, password },
   });
-  const role = session.role || getAccountRole(trimmed);
+  let role = session.role || null;
   startSession(rememberMe, { ...session, role });
+  if (!role) {
+    try {
+      role = (await apiRequest("/auth/profile")).role || null;
+    } catch {
+      role = null;
+    }
+    role = role || getAccountRole(trimmed);
+    startSession(rememberMe, { ...session, role });
+  }
+  await syncBusinessPlace(role);
   return { ...session, role };
 }
 
@@ -44,6 +55,12 @@ export async function deleteAccount() {
 
 export function getProfile() {
   return apiRequest("/auth/profile");
+}
+
+export function uploadProfilePhoto(file) {
+  const form = new FormData();
+  form.append("photo", file);
+  return apiRequest("/auth/profile/photo", { method: "PUT", body: form });
 }
 
 export function updateProfile(changes) {

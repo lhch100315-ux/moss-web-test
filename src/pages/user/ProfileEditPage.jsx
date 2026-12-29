@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import usagi from "../../assets/usagi.png";
-import { deleteAccount, getProfile, logout, updateProfile } from "../../api/auth";
+import { getAssetUrl } from "../../api/client";
+import { deleteAccount, getProfile, logout, updateProfile, uploadProfilePhoto } from "../../api/auth";
 
 // 서버는 비밀번호를 6~15자로 받아요.
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,15}$/;
@@ -139,6 +140,11 @@ export default function ProfileEditPage() {
         setName(profile.name || "");
         setEmail(profile.email || "");
         setPhone(profile.number || "");
+        if (profile.profileImageUrl) {
+          setPhotoUrl(`${getAssetUrl(profile.profileImageUrl)}?v=${Date.now()}`);
+        } else {
+          setPhotoUrl(null);
+        }
         setSaved({ name: profile.name || "", email: profile.email || "", number: profile.number || "" });
       })
       .catch((error) => {
@@ -210,18 +216,25 @@ export default function ProfileEditPage() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }
 
-  function handlePhoto(event) {
+  async function handlePhoto(event) {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
     if (!["image/jpeg", "image/png"].includes(file.type)) {
       say("profile", "JPG, PNG 파일만 올릴 수 있어요.", true);
-    } else if (file.size > 5 * 1024 * 1024) {
-      say("profile", "사진은 5MB 이하로 올려 주세요.", true);
-    } else {
-      setPhotoUrl(URL.createObjectURL(file));
-      setNotice(null);
+      return;
     }
-    event.target.value = "";
+    if (file.size > 5 * 1024 * 1024) {
+      say("profile", "사진은 5MB 이하로 올려 주세요.", true);
+      return;
+    }
+    try {
+      await uploadProfilePhoto(file);
+      setPhotoUrl(URL.createObjectURL(file));
+      say("profile", "프로필 사진을 저장했어요.");
+    } catch (error) {
+      say("profile", error.message, true);
+    }
   }
 
   async function saveProfile() {
@@ -331,7 +344,7 @@ export default function ProfileEditPage() {
                 <input ref={photoInput} type="file" accept="image/jpeg,image/png" onChange={handlePhoto} className="hidden" />
                 <div className="flex gap-2">
                   <OutlineButton onClick={() => photoInput.current?.click()}>사진 변경</OutlineButton>
-                  <OutlineButton danger onClick={() => setPhotoUrl(null)}>
+                  <OutlineButton danger onClick={() => say("profile", "사진 삭제는 서버에서 아직 지원하지 않아요. 다른 사진으로 변경해 주세요.", true)}>
                     삭제
                   </OutlineButton>
                 </div>

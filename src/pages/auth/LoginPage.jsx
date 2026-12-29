@@ -7,6 +7,7 @@ import sproutIcon from "../../assets/sprout.svg";
 import heroImage from "../../assets/usagi.png";
 import { getAccountRole, startSession } from "../../auth/session";
 import { apiRequest } from "../../api/client";
+import { syncBusinessPlace } from "../../api/business";
 import LoginFooter from "./LoginFooter";
 import LoginHeader from "./LoginHeader";
 
@@ -38,12 +39,27 @@ export default function LoginPage() {
         session.role === "BUSINESS" || session.role === "STUDENT"
           ? session.role
           : session.user?.role;
-      const role =
+      let role =
         responseRole === "BUSINESS" || responseRole === "STUDENT"
           ? responseRole
-          : getAccountRole(email);
+          : null;
 
       startSession(rememberMe, { ...session, role });
+      if (!role) {
+        // 서버 프로필에서 역할을 확인합니다. 실패하면 가입할 때 저장한 정보를 씁니다.
+        try {
+          const profile = await apiRequest("/auth/profile");
+          role =
+            profile.role === "BUSINESS" || profile.role === "STUDENT"
+              ? profile.role
+              : null;
+        } catch {
+          role = null;
+        }
+        role = role || getAccountRole(email);
+        startSession(rememberMe, { ...session, role });
+      }
+      await syncBusinessPlace(role);
       navigate(role === "BUSINESS" ? "/owner/dashboard" : "/", {
         replace: true,
       });

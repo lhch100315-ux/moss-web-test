@@ -1,8 +1,31 @@
+import { apiRequest } from "./client";
+
+const PLACE_ID_KEY = "moss-business-place-id";
+
+// 로그인 직후 호출: 내 매장(승인된 매장)을 서버에서 찾아 기억해 둡니다.
+// 업주가 아니거나 연결된 매장이 없으면 저장된 값을 지웁니다.
+export async function syncBusinessPlace(role) {
+  localStorage.removeItem(PLACE_ID_KEY);
+  if (role !== "BUSINESS") return;
+
+  try {
+    const response = await apiRequest("/business/places/me");
+    const placeId = response?.places?.[0]?.placeId;
+    if (placeId !== undefined && placeId !== null) {
+      localStorage.setItem(PLACE_ID_KEY, String(placeId));
+    }
+  } catch {
+    // 매장 조회에 실패해도 로그인은 계속 진행합니다.
+  }
+}
+
 export function getBusinessPlaceId() {
-  const placeId = import.meta.env.VITE_BUSINESS_PLACE_ID?.trim();
+  const placeId =
+    localStorage.getItem(PLACE_ID_KEY) ||
+    import.meta.env.VITE_BUSINESS_PLACE_ID?.trim();
   if (!placeId) {
     throw new Error(
-      "업주 매장 ID가 설정되지 않았습니다. .env.local의 VITE_BUSINESS_PLACE_ID를 설정해 주세요.",
+      "연결된 매장이 없습니다. 사업자 인증이 승인되고 매장이 연결되면 이용할 수 있어요.",
     );
   }
   return placeId;
