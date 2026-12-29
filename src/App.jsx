@@ -20,12 +20,14 @@ import MainPage from "./pages/user/MainPage";
 import MyPage from "./pages/user/MyPage";
 import FavoritePage from "./pages/user/FavoritePage";
 import MyReviewsPage from "./pages/user/MyReviewsPage";
+import ProfileEditPage from "./pages/user/ProfileEditPage";
 
 // 업주 페이지
 import DashboardPage from "./pages/owner/DashboardPage";
 import ReviewPage from "./pages/owner/ReviewPage";
 import EventPage from "./pages/owner/EventPage";
 import StorePage from "./pages/owner/StorePage";
+import AdPage from "./pages/owner/AdPage";
 
 // 공통 페이지
 import DetailPage from "./pages/common/DetailPage";
@@ -34,11 +36,17 @@ import SearchPage from "./pages/common/SearchPage";
 import ReportPage from "./pages/common/ReportPage";
 
 const router = createBrowserRouter([
-  // 인증 페이지
+  // 로그인 페이지
   {
     path: "/",
     element: <LoginPage />,
   },
+  {
+    path: "/login",
+    element: <LoginPage />,
+  },
+
+  // 회원가입 페이지
   {
     path: "/signup",
     element: <SignupPage />,
@@ -97,6 +105,10 @@ const router = createBrowserRouter([
         element: <MyPage />,
       },
       {
+        path: "/mypage/edit",
+        element: <ProfileEditPage />,
+      },
+      {
         path: "/my-reviews",
         element: <MyReviewsPage />,
       },
@@ -145,6 +157,10 @@ const router = createBrowserRouter([
       {
         path: "/owner/store",
         element: <StorePage />,
+      },
+      {
+        path: "/owner/ad",
+        element: <AdPage />,
       },
     ],
   },

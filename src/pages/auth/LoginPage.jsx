@@ -1,19 +1,58 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { login } from "../../api/auth";
 
 import Header from "./LoginHeader";
 import Footer from "./LoginFooter";
 
 export default function LoginPage() {
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleLogin() {
+    if (isSubmitting) return;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMessage("올바른 이메일을 입력해 주세요.");
+      return;
+    }
+    if (!password) {
+      setErrorMessage("비밀번호를 입력해 주세요.");
+      return;
+    }
+
+    setErrorMessage("");
+    setIsSubmitting(true);
+    try {
+      const result = await login({ email, password, rememberMe });
+      navigate(result.role === "BUSINESS" ? "/owner/dashboard" : "/main", {
+        replace: true,
+      });
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const handleEnter = (event) => {
+    if (event.key === "Enter") handleLogin();
+  };
 
   return (
-    <div className="min-h-screen bg-[#faf9f5]">
+    <div className="flex min-h-screen flex-col bg-[#faf9f5]">
       <Header />
 
-      <main className="flex flex-col items-center justify-center gap-8 py-11 lg:flex-row lg:gap-[84px]">
+      {/* 로그인 콘텐츠 영역 */}
+      <main className="mx-auto flex min-h-[880px] w-full max-w-[1440px] flex-1 flex-col items-center justify-center gap-8 px-4 py-8 lg:flex-row lg:gap-[64px] lg:px-8 lg:py-0">
         {/* 왼쪽 이미지 영역 */}
         <section
-          className="flex h-[680px] w-[min(440px,calc(100vw-32px))] shrink-0 flex-col justify-between overflow-hidden rounded-[28px] bg-cover bg-center p-9 text-white"
+          className="flex h-[740px] w-[min(500px,calc(100vw-32px))] shrink-0 flex-col justify-between overflow-hidden rounded-[28px] bg-cover bg-center p-9 text-white"
           style={{
             backgroundImage:
               "linear-gradient(180deg, rgba(24,39,31,0.13) 0%, rgba(24,39,31,0.92) 100%), url('/src/assets/usagi.png')",
@@ -24,7 +63,7 @@ export default function LoginPage() {
             <div className="flex h-7 w-[63px] items-center gap-4 font-['Gothic_A1',sans-serif] text-[22px] font-black leading-none">
               <div className="h-[34px] w-[34px] shrink-0 rounded-full">
                 <img
-                  src="/src/assets/logo.png"
+                  src="/src/assets/logo.svg"
                   alt="로고"
                   className="block h-full w-full object-contain"
                 />
@@ -42,11 +81,11 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* 기존 이미지 영역 */}
+          {/* 이미지 영역 */}
           <div className="h-[400px] w-full overflow-hidden" />
 
           {/* 소개 문구 */}
-          <div className="flex h-[230px] w-[368px] max-w-full flex-col gap-[14px]">
+          <div className="flex h-[230px] w-full flex-col gap-[14px]">
             <p className="font-['Gothic_A1',sans-serif] text-[11px] font-bold uppercase leading-none tracking-[0.05em] text-[#c9d8cf]">
               A PLACE FOR YOUR PACE
             </p>
@@ -64,7 +103,7 @@ export default function LoginPage() {
 
             <div className="flex h-[42px] w-full items-center gap-[9px] rounded-[14px] bg-white/10 px-[14px] py-3">
               <img
-                src="/src/assets/sprout.png"
+                src="/src/assets/sprout.svg"
                 alt="새싹 아이콘"
                 className="h-[18px] w-[18px] shrink-0"
               />
@@ -77,7 +116,7 @@ export default function LoginPage() {
         </section>
 
         {/* 오른쪽 로그인 영역 */}
-        <section className="flex h-[628px] w-[min(500px,calc(100vw-32px))] flex-col gap-6 rounded-[28px] bg-white p-[42px]">
+        <section className="flex h-[700px] w-[min(560px,calc(100vw-32px))] shrink-0 flex-col gap-6 rounded-[28px] bg-white p-[42px]">
           {/* 로그인 소개 */}
           <div className="flex flex-col gap-2">
             <h1 className="font-['Gothic_A1',sans-serif] text-xs font-extrabold uppercase leading-none text-[#4f705e]">
@@ -101,13 +140,17 @@ export default function LoginPage() {
 
             <div className="relative">
               <img
-                src="/src/assets/mail.png"
+                src="/src/assets/mail.svg"
                 alt=""
                 className="absolute left-[18px] top-1/2 z-10 h-6 w-6 -translate-y-1/2 object-contain"
               />
 
               <input
                 type="text"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={handleEnter}
+                autoComplete="username"
                 placeholder="아이디 또는 이메일을 입력해 주세요"
                 className="h-[52px] w-full rounded-[14px] border border-[#dddddd] bg-white py-0 pl-[60px] pr-4 font-['Gothic_A1',sans-serif] text-sm font-normal leading-none outline-none placeholder:text-[#8b978f]"
               />
@@ -132,13 +175,17 @@ export default function LoginPage() {
 
             <div className="relative">
               <img
-                src="/src/assets/lock-keyhole.png"
+                src="/src/assets/lock-keyhole.svg"
                 alt=""
                 className="absolute left-[18px] top-1/2 z-10 h-6 w-6 -translate-y-1/2 object-contain"
               />
 
               <input
                 type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={handleEnter}
+                autoComplete="current-password"
                 placeholder="비밀번호를 입력해 주세요"
                 className="h-[52px] w-full rounded-[14px] border border-[#dddddd] bg-white py-0 pl-[60px] pr-4 font-['Gothic_A1',sans-serif] text-sm font-normal leading-none outline-none placeholder:text-[#8b978f]"
               />
@@ -150,6 +197,8 @@ export default function LoginPage() {
             <label className="flex items-center gap-[6px] font-['Gothic_A1',sans-serif] text-[13px] text-[#18271f]">
               <input
                 type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
                 className="h-5 w-5 cursor-pointer accent-[#29483b]"
               />
               로그인 유지
@@ -176,13 +225,24 @@ export default function LoginPage() {
             </div>
           </div>
 
+          {/* 로그인 오류 */}
+          {errorMessage && (
+            <p
+              role="alert"
+              className="-mb-2 font-['Gothic_A1',sans-serif] text-[13px] font-medium text-[#c95b4a]"
+            >
+              {errorMessage}
+            </p>
+          )}
+
           {/* 로그인 버튼 */}
           <button
             type="button"
-            className="h-[54px] min-h-[54px] w-full shrink-0 rounded-[14px] border-0 bg-[#29483b] px-6 text-white hover:opacity-80"
-            onClick={() => (window.location.href = "/main")}
+            disabled={isSubmitting}
+            className="h-[54px] min-h-[54px] w-full shrink-0 rounded-[14px] border-0 bg-[#29483b] px-6 text-white hover:opacity-80 disabled:opacity-60"
+            onClick={handleLogin}
           >
-            로그인 →
+            {isSubmitting ? "로그인 중..." : "로그인 →"}
           </button>
 
           {/* 회원가입 */}
@@ -202,7 +262,7 @@ export default function LoginPage() {
 
           {/* 안내 문구 */}
           <div className="flex h-[39px] w-full items-center gap-2 rounded-[14px] bg-[#eef2ec] px-[14px] py-[11px]">
-            <span className="h-4 w-[13px] shrink-0 font-['Gothic_A1',sans-serif] text-[13px] leading-none text-[#29483b]">
+            <span className="h-4 w-[13px] shrink-0 translate-y-[2px] font-['Gothic_A1',sans-serif] text-[13px] leading-none text-[#29483b]">
               ●
             </span>
 
@@ -213,7 +273,10 @@ export default function LoginPage() {
         </section>
       </main>
 
-      <Footer />
+      {/* 푸터 */}
+      <div className="mt-auto w-full">
+        <Footer />
+      </div>
     </div>
   );
 }

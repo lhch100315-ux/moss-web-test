@@ -62,18 +62,27 @@ function QuickAction({ icon, label, to }) {
 }
 
 // 운영 현황 카드
-function StatusCard({ title, buttonText, children, background }) {
+function StatusCard({ title, buttonText, children, background, to }) {
   return (
     <section className={`rounded-2xl p-5 ${background}`}>
       <div className="mb-4 flex items-center justify-between gap-2">
         <h2 className="text-sm font-extrabold text-[#263A30]">{title}</h2>
 
-        <button
-          type="button"
-          className="rounded-lg border border-[#E0E6DF] bg-white px-3 py-2 text-xs font-bold text-[#29483B] transition hover:bg-[#F7F5EE]"
-        >
-          {buttonText}
-        </button>
+        {to ? (
+          <Link
+            to={to}
+            className="rounded-lg border border-[#E0E6DF] bg-white px-3 py-2 text-xs font-bold text-[#29483B] transition hover:bg-[#F7F5EE]"
+          >
+            {buttonText}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="rounded-lg border border-[#E0E6DF] bg-white px-3 py-2 text-xs font-bold text-[#29483B] transition hover:bg-[#F7F5EE]"
+          >
+            {buttonText}
+          </button>
+        )}
       </div>
 
       {children}
@@ -280,6 +289,7 @@ export default function DashboardPage() {
         <StatusCard
           title="광고 상태"
           buttonText="광고 관리"
+          to="/owner/ad"
           background="bg-[#EDF2EB]"
         >
           <div className="flex items-center justify-between gap-2">

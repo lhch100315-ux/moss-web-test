@@ -1,85 +1,73 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import logoImg from "../../assets/logo.png.png";
-
-function SpotIcon({ className = "w-4 h-4" }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth="2.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 11a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" />
-      <path d="M17.5 8.5c0 4.5-5.5 8.5-5.5 8.5s-5.5-4-5.5-8.5a5.5 5.5 0 1111 0z" />
-      <path d="M4.5 19.5h15" />
-    </svg>
-  );
-}
+import { useLocation, Link } from "react-router-dom";
+import brandMark from "../../assets/Brand mark.svg";
+import brandName from "../../assets/Brand name.svg";
 
 export default function Header() {
-  const navigate = useNavigate();
-
-  const navItems = [
-    { to: "/", label: "홈" },
-    { to: "/search", label: "카페 찾기" },
-    { to: "/favorite", label: "찜 목록" },
-    { to: "/mypage", label: "마이페이지" },
-  ];
+  const location = useLocation();
+  const isHome = location.pathname === "/main";
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-5 border-b border-[#E2E8E4] bg-[#FAF9F5] px-6 py-5 sm:px-10 lg:px-16">
-      <Link to="/" className="inline-flex items-center gap-3 shrink-0">
+    <header className="sticky top-0 z-50 flex w-full items-center justify-between border-b border-[#EAEFEA] bg-[#FAF9F5] px-10 py-5 sm:px-16 lg:px-24">
+      {/* 왼쪽 로고 */}
+      <Link to="/main" className="flex cursor-pointer items-center gap-2.5">
         <img
-          src={logoImg}
+          src={brandMark}
           alt="MoSS 로고"
-          className="h-12 w-12 rounded-[14px] object-cover"
+          className="h-9 w-9 object-contain"
         />
-        <span className="whitespace-nowrap text-[28px] font-bold leading-none tracking-tight text-[#1A2920]">
-          MoSS
-        </span>
+        <img
+          src={brandName}
+          alt="MoSS"
+          className="h-auto w-auto max-w-[100px] object-contain"
+        />
       </Link>
 
-      <nav className="flex flex-wrap items-center gap-5 text-[13px] font-medium sm:gap-8">
-        {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              `flex flex-col items-center transition ${
-                isActive
-                  ? "font-bold text-[#29483B]"
-                  : "text-[#5D6B63] hover:text-[#29483B]"
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <span>{item.label}</span>
-                {isActive ? (
-                  <span className="text-[12px] leading-none text-[#29483B] -mt-1">
-                    •
-                  </span>
-                ) : (
-                  <span className="text-[12px] leading-none opacity-0 -mt-1">
-                    •
-                  </span>
-                )}
-              </>
-            )}
-          </NavLink>
-        ))}
+      {/* 가운데 내비게이션 */}
+      <nav className="hidden items-center gap-8 text-sm font-semibold text-[#65736B] md:flex">
+        <Link
+          to="/main"
+          className={`relative flex flex-col items-center gap-1 transition-colors ${
+            isHome ? "text-[#2D4A3E]" : "hover:text-[#2D4A3E]"
+          }`}
+        >
+          홈
+          {isHome && (
+            <span className="absolute -bottom-2 h-1.5 w-1.5 rounded-full bg-[#2D4A3E]" />
+          )}
+        </Link>
+
+        <Link to="/cafes" className="transition-colors hover:text-[#2D4A3E]">
+          카페 찾기
+        </Link>
+
+        <Link
+          to="/bookmarks"
+          className="transition-colors hover:text-[#2D4A3E]"
+        >
+          찜 목록
+        </Link>
+
+        <Link to="/mypage" className="transition-colors hover:text-[#2D4A3E]">
+          마이페이지
+        </Link>
       </nav>
 
-      <button
-        onClick={() => navigate("/reports")}
-        className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8E4] bg-white px-4 py-2.5 text-[13px] font-bold text-[#29483B] transition hover:bg-[#EDF2EE]"
-      >
-        <SpotIcon className="w-4 h-4 text-[#29483B]" />
-        <span>내 스팟 제보</span>
-      </button>
+      {/* 오른쪽 도움말, 회원가입 */}
+      <div className="flex items-center gap-7">
+        <button
+          type="button"
+          className="text-sm font-semibold text-[#65736B] transition-colors hover:text-[#2D4A3E]"
+        >
+          도움말
+        </button>
+
+        <Link
+          to="/signup"
+          className="rounded-full bg-[#EBF3F0] px-6 py-3 text-sm font-bold text-[#2D4A3E] transition-colors hover:bg-[#DDE9E2]"
+        >
+          회원가입
+        </Link>
+      </div>
     </header>
   );
 }

@@ -1,1 +1,33 @@
 @import "tailwindcss";
+
+/* MoSS 디자인 토큰 (피그마 색상 & 타이포그래피 기준) */
+@theme {
+  --font-sans: "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  /* 핵심 */
+  --color-moss-deep: #29483b;
+  --color-moss-primary: #4f705e;
+  --color-moss-action: #4a3e3d;
+  --color-moss-ink: #1a2920;
+
+  /* 보조 */
+  --color-moss-sage: #5d6b63;
+  --color-moss-tint: #e3ece7;
+  --color-moss-soft: #edf2ee;
+
+  /* 중립 */
+  --color-moss-bg: #faf9f5;
+  --color-moss-surface: #ffffff;
+  --color-moss-line: #e2e8e4;
+  --color-moss-muted: #8e9b93;
+
+  /* 상태 */
+  --color-moss-warn: #eaa850;
+  --color-moss-error: #c95b4a;
+  --color-moss-info: #557a8a;
+
+  /* 네비게이션 */
+  --color-moss-nav: #f7f4ec;
+  --color-moss-nav-line: #dde4de;
+  --color-moss-disabled: #efece6;
+}

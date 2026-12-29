@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { logout } from "../../api/auth";
 
 // 아이콘 SVG 컴포넌트들
 function ReviewIcon({ className = "w-5 h-5" }) {
@@ -244,9 +245,7 @@ export default function MyPage() {
           </button>
           <button
             className="rounded-full bg-[#29483B] px-5 py-3 text-[13px] font-bold text-white transition hover:bg-[#1A2920]"
-            onClick={() =>
-              notify("회원 정보 수정은 API 연결 후 사용할 수 있어요.")
-            }
+            onClick={() => navigate("/mypage/edit")}
           >
             ✎ 회원 정보 수정
           </button>
@@ -320,9 +319,21 @@ export default function MyPage() {
             {accountMenu.map(({ title, icon: Icon }) => (
               <button
                 key={title}
-                onClick={() =>
-                  notify(`${title} 기능은 백엔드 연결 후 사용할 수 있어요.`)
-                }
+                onClick={async () => {
+                  if (title === "회원정보 수정" || title === "회원탈퇴") {
+                    // 회원탈퇴는 회원정보 수정 화면의 계정 관리에서 진행해요.
+                    navigate("/mypage/edit");
+                    return;
+                  }
+
+                  if (title === "로그아웃") {
+                    await logout();
+                    navigate("/", { replace: true });
+                    return;
+                  }
+
+                  notify(`${title} 기능은 준비 중이에요.`);
+                }}
                 className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-3 text-left text-[13px] transition hover:bg-[#EDF2EE] ${
                   title === "회원탈퇴" ? "text-[#C95B4A]" : "text-[#5D6B63]"
                 }`}
