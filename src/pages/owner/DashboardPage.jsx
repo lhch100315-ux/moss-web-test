@@ -75,12 +75,20 @@ export default function DashboardPage() {
             매장 리뷰와 운영 정보를 확인하세요.
           </p>
         </div>
-        <Link
-          to="/owner/store"
-          className="rounded-xl bg-[#29483B] px-4 py-3 text-xs font-bold text-white"
-        >
-          매장 정보 수정 ›
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/owner/ad"
+            className="rounded-xl border border-[#29483B] px-4 py-3 text-xs font-bold text-[#29483B]"
+          >
+            광고 관리 ›
+          </Link>
+          <Link
+            to="/owner/store"
+            className="rounded-xl bg-[#29483B] px-4 py-3 text-xs font-bold text-white"
+          >
+            매장 정보 수정 ›
+          </Link>
+        </div>
       </section>
 
       {errorMessage && (

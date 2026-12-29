@@ -191,7 +191,7 @@ export default function MyPage() {
           </button>
           <button
             className="rounded-full bg-[#29483B] px-5 py-3 text-[13px] font-bold text-white transition hover:bg-[#1A2920]"
-            onClick={editProfile}
+            onClick={() => navigate("/mypage/edit")}
           >
             회원 정보 수정
           </button>
