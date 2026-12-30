@@ -57,6 +57,10 @@ export function getProfile() {
   return apiRequest("/auth/profile");
 }
 
+export function deleteProfilePhoto() {
+  return apiRequest("/auth/profile/photo", { method: "DELETE" });
+}
+
 export function uploadProfilePhoto(file) {
   const form = new FormData();
   form.append("photo", file);

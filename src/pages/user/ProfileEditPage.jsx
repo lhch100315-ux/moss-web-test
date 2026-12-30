@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import usagi from "../../assets/usagi.png";
 import { getAssetUrl } from "../../api/client";
-import { deleteAccount, getProfile, logout, updateProfile, uploadProfilePhoto } from "../../api/auth";
+import {
+  deleteAccount,
+  deleteProfilePhoto,
+  getProfile,
+  logout,
+  updateProfile,
+  uploadProfilePhoto,
+} from "../../api/auth";
 
 // 서버는 비밀번호를 6~15자로 받아요.
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,15}$/;
@@ -119,7 +126,7 @@ export default function ProfileEditPage() {
   const [email, setEmail] = useState("");
   const [emailEditable, setEmailEditable] = useState(false);
   const [phone, setPhone] = useState("");
-  const [saved, setSaved] = useState({ name: "", email: "", number: "" });
+  const [saved, setSaved] = useState({ name: "", nickname: "", email: "", number: "" });
   const [isBusy, setIsBusy] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [marketing, setMarketing] = useState(true);
@@ -145,7 +152,16 @@ export default function ProfileEditPage() {
         } else {
           setPhotoUrl(null);
         }
-        setSaved({ name: profile.name || "", email: profile.email || "", number: profile.number || "" });
+        setNickname(profile.nickname || "");
+        if (typeof profile.marketingNotificationsEnabled === "boolean") {
+          setMarketing(profile.marketingNotificationsEnabled);
+        }
+        setSaved({
+          name: profile.name || "",
+          nickname: profile.nickname || "",
+          email: profile.email || "",
+          number: profile.number || "",
+        });
       })
       .catch((error) => {
         if (!cancelled) setLoadError(error.message);
@@ -239,14 +255,46 @@ export default function ProfileEditPage() {
 
   async function saveProfile() {
     if (!name.trim()) return say("profile", "이름을 입력해 주세요.", true);
-    // 닉네임은 서버에 항목이 없어 저장되지 않아요. (서버 반영 시 연결 예정)
-    if (nickname.trim() && (nickname.trim().length < 2 || nickname.trim().length > 16)) {
+    const length = nickname.trim().length;
+    if (length < 2 || length > 16) {
       return say("profile", "닉네임은 2–16자로 입력해 주세요.", true);
     }
     const changes = {};
     if (name.trim() !== saved.name) changes.name = name.trim();
+    if (nickname.trim() !== saved.nickname) changes.nickname = nickname.trim();
     const ok = await patchProfile("profile", changes, "프로필을 저장했어요.");
-    if (ok) setSaved((prev) => ({ ...prev, name: name.trim() }));
+    if (ok) setSaved((prev) => ({ ...prev, name: name.trim(), nickname: nickname.trim() }));
+  }
+
+  // 알림 스위치는 누르는 즉시 서버에 저장합니다. 실패하면 되돌립니다.
+  async function toggleMarketing() {
+    if (isBusy) return;
+    const next = !marketing;
+    setMarketing(next);
+    setIsBusy(true);
+    try {
+      await updateProfile({ marketingNotificationsEnabled: next });
+      say("contact", next ? "알림을 켰어요." : "알림을 껐어요.");
+    } catch (error) {
+      setMarketing(!next);
+      say("contact", error.message, true);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function removePhoto() {
+    if (isBusy) return;
+    setIsBusy(true);
+    try {
+      await deleteProfilePhoto();
+      setPhotoUrl(null);
+      say("profile", "프로필 사진을 삭제했어요.");
+    } catch (error) {
+      say("profile", error.message, true);
+    } finally {
+      setIsBusy(false);
+    }
   }
 
   async function saveContact() {
@@ -344,7 +392,7 @@ export default function ProfileEditPage() {
                 <input ref={photoInput} type="file" accept="image/jpeg,image/png" onChange={handlePhoto} className="hidden" />
                 <div className="flex gap-2">
                   <OutlineButton onClick={() => photoInput.current?.click()}>사진 변경</OutlineButton>
-                  <OutlineButton danger onClick={() => say("profile", "사진 삭제는 서버에서 아직 지원하지 않아요. 다른 사진으로 변경해 주세요.", true)}>
+                  <OutlineButton danger onClick={removePhoto}>
                     삭제
                   </OutlineButton>
                 </div>
@@ -400,7 +448,7 @@ export default function ProfileEditPage() {
                 role="switch"
                 aria-checked={marketing}
                 aria-label="맞춤 공간 추천과 서비스 소식 알림"
-                onClick={() => setMarketing((v) => !v)}
+                onClick={toggleMarketing}
                 className={`relative h-6 w-[42px] shrink-0 rounded-full transition ${marketing ? "bg-[#29483b]" : "bg-[#c9d2cc]"}`}
               >
                 <span
