@@ -6,6 +6,7 @@ import {
 } from "react-router-dom";
 
 import Layout from "./components/common/Layout";
+import OwnerLayout from "./components/owner/OwnerLayout";
 import { getUserRole, isAuthenticated } from "./auth/session";
 
 // 인증 페이지 (Layout 바깥 - 헤더/푸터 없음)
@@ -91,13 +92,20 @@ const router = createBrowserRouter([
           { path: "/my-report", element: <ReportPage /> },
           { path: "/report", element: <ReportPage /> },
           { path: "/review/write", element: <ReviewWritePage /> },
+        ],
+      },
+
+      // 업주 화면은 업주 전용 상단 바(OwnerHeader)를 씁니다.
+      {
+        element: <RequireBusiness />,
+        children: [
           {
-            element: <RequireBusiness />,
+            element: <OwnerLayout />,
             children: [
               { path: "/owner/dashboard", element: <DashboardPage /> },
+              { path: "/owner/store", element: <StorePage /> },
               { path: "/owner/review", element: <ReviewPage /> },
               { path: "/owner/event", element: <EventPage /> },
-              { path: "/owner/store", element: <StorePage /> },
               { path: "/owner/ad", element: <AdPage /> },
             ],
           },
